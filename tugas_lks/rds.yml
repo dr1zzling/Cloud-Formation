@@ -1,0 +1,59 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Publicly accessible RDS MySQL with DBSubnetGroup using public subnets (for CloudShell access)
+
+Resources:
+  RDSInstanceSG:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allow MySQL access (for lab/CloudShell)
+      VpcId: !ImportValue lks-vpc-id
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 3306
+          ToPort: 3306
+          CidrIp: 0.0.0.0/0   
+      Tags:
+        - Key: Name
+          Value: lks-rds-sg
+
+  MyDBSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: DB subnet group for lks RDS (public subnets)
+      SubnetIds:
+        - !ImportValue lks-public-subnet-1a-id
+        - !ImportValue lks-public-subnet-1b-id
+      Tags:
+        - Key: Name
+          Value: lks-db-subnet-group
+
+  MyRDS:
+    Type: AWS::RDS::DBInstance
+    Properties:
+      DBInstanceIdentifier: lks-myrds
+      AllocatedStorage: '20'
+      DBInstanceClass: db.t3.micro
+      Engine: mysql
+      MasterUsername: admin
+      MasterUserPassword: Admin123
+      PubliclyAccessible: true
+      VPCSecurityGroups:
+        - !Ref RDSInstanceSG
+      DBSubnetGroupName: !Ref MyDBSubnetGroup
+      BackupRetentionPeriod: 7
+      MultiAZ: false
+      EngineVersion: "8.0"
+      StorageType: gp2
+
+Outputs:
+  RDSEndpoint:
+    Description: RDS endpoint (address)
+    Value: !GetAtt MyRDS.Endpoint.Address
+    Export:
+      Name: lks-rds-endpoint
+
+  RDSInstanceId:
+    Description: RDS instance identifier
+    Value: !Ref MyRDS
+    Export:
+      Name: lks-rds-instance-id

@@ -1,0 +1,50 @@
+  AWSTemplateFormatVersion: '2010-09-09'
+  Description: S3 Bucket with Policy, Lifecycle, Versioning, Object Ownership
+
+  Resources:
+    MyS3Bucket:
+      Type: AWS::S3::Bucket
+      Properties:
+        BucketName: my-task-bucket-666
+        VersioningConfiguration: 
+          Status: Enabled
+        OwnershipControls:
+          Rules:
+            - ObjectOwnership: ObjectWriter
+        # Block Public off
+        PublicAccessBlockConfiguration:
+          BlockPublicAcls: false
+          BlockPublicPolicy: false
+          IgnorePublicAcls: false
+          RestrictPublicBuckets: false
+        # lifecycle
+        LifecycleConfiguration:
+          Rules:
+            - Id: ArchiveAndDelete
+              Status: Enabled
+              Transitions:
+                - StorageClass: GLACIER
+                  TransitionInDays: 30
+              ExpirationInDays: 365
+
+    #Bucket Policy
+    MyS3BucketPolicy:
+      Type: AWS::S3::BucketPolicy
+      Properties:
+        Bucket: !Ref MyS3Bucket
+        PolicyDocument:
+          Version: "2012-10-17"
+          Statement:
+            - Sid: AllowCloudShellAccess
+              Effect: Allow
+              Principal: "*"
+              Action:
+              - s3:GetObject
+              Resource: !Sub "arn:aws:s3:::${MyS3Bucket}/public/*"
+
+  Outputs:
+    BucketName:
+      Description: S3 Bucket Name
+      Value: !Ref MyS3Bucket
+      Export:
+        Name: my-s3-bucket-name
